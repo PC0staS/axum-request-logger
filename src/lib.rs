@@ -1,3 +1,4 @@
+use colored::Colorize;
 use std::future::Future;
 use std::pin::Pin;
 use std::time::Instant;
@@ -96,6 +97,29 @@ fn extract_ip(req: &Request) -> String {
         })
 }
 
+// Devuelve el string de status con su color
+fn colorize_status(status: &axum::http::StatusCode) -> String {
+    let status_str = status.as_str();
+    match status.as_u16() {
+        200..=299 => status_str.green().to_string(),
+        300..=399 => status_str.yellow().to_string(),
+        400..=499 => status_str.red().to_string(),
+        500..=599 => status_str.red().bold().to_string(),
+        _ => status_str.normal().to_string(),
+    }
+}
+
+// Devuelve el elapsed time en color
+fn colorize_elapsed_time(elapsed_ms: f64) -> String {
+    if elapsed_ms < 100.0 {
+        format!("{:.2}ms", elapsed_ms).green().to_string()
+    } else if elapsed_ms < 500.0 {
+        format!("{:.2}ms", elapsed_ms).yellow().to_string()
+    } else {
+        format!("{:.2}ms", elapsed_ms).red().to_string()
+    }
+}
+
 async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -> Response {
     let start = Instant::now();
     let date_format =
@@ -116,20 +140,26 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
         LogMode::Full => {
             println!(
                 "{} [{}] {} {} ({:.2}ms) from {}",
-                date, status, method, uri, elapsed_ms, ip
+                date,
+                colorize_status(&status),
+                method,
+                uri,
+                colorize_elapsed_time(elapsed_ms),
+                ip
             );
 
             if let Some(threshold) = config.slow_req_threshold_ms {
                 if elapsed_ms > threshold as f64 {
                     eprintln!(
                         "Warning: Request took {:.2}ms which is longer than {}ms",
-                        elapsed_ms, threshold
+                        colorize_elapsed_time(elapsed_ms),
+                        threshold
                     );
                 }
             }
         }
         LogMode::Minimal => {
-            println!("{} [{}] {} {}", date, status, method, uri);
+            println!("{} [{}] {} {}", date, colorize_status(&status), method, uri);
         }
     }
 
