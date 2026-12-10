@@ -1,8 +1,12 @@
-use std::ops::AsyncFn;
+use std::future::Future;
+use std::pin::Pin;
 use std::time::Instant;
 
+use axum::middleware::FromFnLayer;
 use axum::{extract::Request, middleware::Next, response::Response};
 use time::{OffsetDateTime, format_description};
+
+pub type BoxFuture = Pin<Box<dyn Future<Output = Response> + Send>>;
 
 #[derive(Clone, Debug)]
 pub enum LogMode {
@@ -39,12 +43,15 @@ impl RequestLogger {
     }
 
     /// Middleware listo para `Router::layer`.
-    pub fn layer(&self) -> impl Clone + Send + 'static + AsyncFn(Request, Next) -> Response {
+    pub fn layer(
+        &self,
+    ) -> FromFnLayer<impl Clone + Send + 'static + FnMut(Request, Next) -> BoxFuture, (), (Request,)>
+    {
         let config = self.config.clone();
-        move |req, next| {
+        axum::middleware::from_fn(move |req, next| {
             let config = config.clone();
-            async move { log_requests_with_config(req, next, config).await }
-        }
+            Box::pin(async move { log_requests_with_config(req, next, config).await }) as BoxFuture
+        })
     }
 }
 
