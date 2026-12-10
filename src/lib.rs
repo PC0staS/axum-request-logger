@@ -97,10 +97,9 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
                 "{} [{}] {} {} ({:.2}ms) from {}",
                 date, status, method, uri, elapsed_ms, ip
             );
-            println!("[{}] {} {} - {} - {}", date, method, uri, ip, res.status());
         }
         LogMode::Minimal => {
-            println!("[{}] {} {} - {}", date, method, uri, res.status());
+            println!("{} [{}] {} {}", date, status, method, uri);
         }
     }
 
