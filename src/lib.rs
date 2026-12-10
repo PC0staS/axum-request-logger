@@ -150,7 +150,7 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
     match config.mode {
         LogMode::Full => {
             println!(
-                "{} [{}] {} {} ({:.2}ms) from {}",
+                "{} [{}] {} {} ({}) from {}",
                 date,
                 colorize_status(&status, config.colors_enabled),
                 method,
@@ -162,7 +162,7 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
             if let Some(threshold) = config.slow_req_threshold_ms {
                 if elapsed_ms > threshold as f64 {
                     eprintln!(
-                        "Warning: Request took {:.2}ms which is longer than {}ms",
+                        "Warning: Request took {} which is longer than {}ms",
                         colorize_elapsed_time(elapsed_ms, config.colors_enabled),
                         threshold
                     );
