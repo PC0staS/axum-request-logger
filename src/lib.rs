@@ -124,7 +124,7 @@ fn colorize_elapsed_time(elapsed_ms: f64, colors_enabled: bool) -> String {
     }
     if elapsed_ms < 100.0 {
         format!("{:.2}ms", elapsed_ms).green().to_string()
-    } else if elapsed_ms < 500.0 {
+    } else if elapsed_ms < 1000.0 {
         format!("{:.2}ms", elapsed_ms).yellow().to_string()
     } else {
         format!("{:.2}ms", elapsed_ms).red().to_string()
@@ -137,8 +137,8 @@ fn colorize_method(method: &axum::http::Method, colors_enabled: bool) -> String 
         return method.to_string();
     }
     match *method {
-        axum::http::Method::GET => method.to_string().blue().to_string(),
-        axum::http::Method::POST => method.to_string().green().to_string(),
+        axum::http::Method::GET => method.to_string().green().to_string(),
+        axum::http::Method::POST => method.to_string().blue().to_string(),
         axum::http::Method::PUT => method.to_string().yellow().to_string(),
         axum::http::Method::DELETE => method.to_string().red().to_string(),
         _ => method.to_string().normal().to_string(),
