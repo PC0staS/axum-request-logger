@@ -131,6 +131,20 @@ fn colorize_elapsed_time(elapsed_ms: f64, colors_enabled: bool) -> String {
     }
 }
 
+// Devuelve el método en color
+fn colorize_method(method: &axum::http::Method, colors_enabled: bool) -> String {
+    if !colors_enabled {
+        return method.to_string();
+    }
+    match *method {
+        axum::http::Method::GET => method.to_string().blue().to_string(),
+        axum::http::Method::POST => method.to_string().green().to_string(),
+        axum::http::Method::PUT => method.to_string().yellow().to_string(),
+        axum::http::Method::DELETE => method.to_string().red().to_string(),
+        _ => method.to_string().normal().to_string(),
+    }
+}
+
 async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -> Response {
     let start = Instant::now();
     let date_format =
@@ -150,13 +164,13 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
     match config.mode {
         LogMode::Full => {
             println!(
-                "{} [{}] {} {} ({}) from {}",
+                "{} [{}] {} {} {} {}",
                 date,
                 colorize_status(&status, config.colors_enabled),
-                method,
-                uri,
+                colorize_method(&method, config.colors_enabled),
                 colorize_elapsed_time(elapsed_ms, config.colors_enabled),
-                ip
+                ip,
+                uri
             );
 
             if let Some(threshold) = config.slow_req_threshold_ms {
@@ -174,7 +188,7 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
                 "{} [{}] {} {}",
                 date,
                 colorize_status(&status, config.colors_enabled),
-                method,
+                colorize_method(&method, config.colors_enabled),
                 uri
             );
         }
