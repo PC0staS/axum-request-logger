@@ -176,7 +176,8 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
             if let Some(threshold) = config.slow_req_threshold_ms {
                 if elapsed_ms > threshold as f64 {
                     eprintln!(
-                        "Warning: Request took {} which is longer than {}ms",
+                        "{}: Request took {} which is longer than {}ms",
+                        "Warning".yellow().bold(),
                         colorize_elapsed_time(elapsed_ms, config.colors_enabled),
                         threshold
                     );
