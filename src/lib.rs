@@ -1,0 +1,30 @@
+
+async fn log_requests(req: Request, next: Next) -> Response {
+    let start = Instant::now();
+    let date = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    let method = req.method().clone();
+    let uri = req.uri().clone();
+    // Obtener las direcciones IP, probamos primero con la cabecera "x-forwarded-for" y si no está presente, usamos la dirección IP del socket
+    let ip = req
+        .headers()
+        .get("x-forwarded-for")
+        .and_then(|value| value.to_str().ok())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| {
+            req.extensions()
+                .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+                .map(|info| info.0.ip().to_string())
+                .unwrap_or_else(|| "unknown".to_string())
+        });
+    let res = next.run(req).await;
+    println!(
+        "{} [{}] {} {} ({:.2}ms) from {}",
+        date,
+        res.status().as_u16(),
+        method,
+        uri,
+        start.elapsed().as_secs_f64() * 1000.0,
+        ip
+    );
+    res
+}
