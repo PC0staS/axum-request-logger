@@ -17,6 +17,7 @@ pub enum LogMode {
 #[derive(Clone, Debug)]
 pub struct LogConfig {
     pub mode: LogMode,
+    pub slow_req_threshold_ms: Option<u64>,
 }
 
 impl LogConfig {
@@ -25,6 +26,7 @@ impl LogConfig {
         // date, status, method, uri, elapsed time, and IP address
         LogConfig {
             mode: LogMode::Full,
+            slow_req_threshold_ms: Some(1000), // 1000ms threshold for slow requests
         }
     }
 
@@ -32,6 +34,7 @@ impl LogConfig {
         // Full configuration: Log date, status, method, uri, elapsed time, and IP address
         LogConfig {
             mode: LogMode::Full,
+            slow_req_threshold_ms: Some(1000), // 1000ms threshold for slow requests
         }
     }
 
@@ -39,6 +42,14 @@ impl LogConfig {
         // Minimal configuration: Only log date, method, uri, and status
         LogConfig {
             mode: LogMode::Minimal,
+            slow_req_threshold_ms: None,
+        }
+    }
+
+    pub fn build(mode: LogMode, slow_req_threshold_ms: Option<u64>) -> Self {
+        LogConfig {
+            mode,
+            slow_req_threshold_ms,
         }
     }
 }
@@ -107,6 +118,15 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
                 "{} [{}] {} {} ({:.2}ms) from {}",
                 date, status, method, uri, elapsed_ms, ip
             );
+
+            if let Some(threshold) = config.slow_req_threshold_ms {
+                if elapsed_ms > threshold as f64 {
+                    eprintln!(
+                        "Warning: Request took {:.2}ms which is longer than {}ms",
+                        elapsed_ms, threshold
+                    );
+                }
+            }
         }
         LogMode::Minimal => {
             println!("{} [{}] {} {}", date, status, method, uri);
