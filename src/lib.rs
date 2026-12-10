@@ -19,6 +19,7 @@ pub enum LogMode {
 pub struct LogConfig {
     pub mode: LogMode,
     pub slow_req_threshold_ms: Option<u64>,
+    pub colors_enabled: bool,
 }
 
 impl LogConfig {
@@ -28,6 +29,7 @@ impl LogConfig {
         LogConfig {
             mode: LogMode::Full,
             slow_req_threshold_ms: Some(1000), // 1000ms threshold for slow requests
+            colors_enabled: true,
         }
     }
 
@@ -36,6 +38,7 @@ impl LogConfig {
         LogConfig {
             mode: LogMode::Full,
             slow_req_threshold_ms: Some(1000), // 1000ms threshold for slow requests
+            colors_enabled: true,
         }
     }
 
@@ -44,13 +47,15 @@ impl LogConfig {
         LogConfig {
             mode: LogMode::Minimal,
             slow_req_threshold_ms: None,
+            colors_enabled: true,
         }
     }
 
-    pub fn build(mode: LogMode, slow_req_threshold_ms: Option<u64>) -> Self {
+    pub fn build(mode: LogMode, slow_req_threshold_ms: Option<u64>, colors_enabled: bool) -> Self {
         LogConfig {
             mode,
             slow_req_threshold_ms,
+            colors_enabled,
         }
     }
 }
@@ -98,8 +103,11 @@ fn extract_ip(req: &Request) -> String {
 }
 
 // Devuelve el string de status con su color
-fn colorize_status(status: &axum::http::StatusCode) -> String {
+fn colorize_status(status: &axum::http::StatusCode, colors_enabled: bool) -> String {
     let status_str = status.as_str();
+    if !colors_enabled {
+        return status_str.to_string();
+    }
     match status.as_u16() {
         200..=299 => status_str.green().to_string(),
         300..=399 => status_str.yellow().to_string(),
@@ -110,7 +118,10 @@ fn colorize_status(status: &axum::http::StatusCode) -> String {
 }
 
 // Devuelve el elapsed time en color
-fn colorize_elapsed_time(elapsed_ms: f64) -> String {
+fn colorize_elapsed_time(elapsed_ms: f64, colors_enabled: bool) -> String {
+    if !colors_enabled {
+        return format!("{:.2}ms", elapsed_ms);
+    }
     if elapsed_ms < 100.0 {
         format!("{:.2}ms", elapsed_ms).green().to_string()
     } else if elapsed_ms < 500.0 {
@@ -141,10 +152,10 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
             println!(
                 "{} [{}] {} {} ({:.2}ms) from {}",
                 date,
-                colorize_status(&status),
+                colorize_status(&status, config.colors_enabled),
                 method,
                 uri,
-                colorize_elapsed_time(elapsed_ms),
+                colorize_elapsed_time(elapsed_ms, config.colors_enabled),
                 ip
             );
 
@@ -152,14 +163,20 @@ async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -
                 if elapsed_ms > threshold as f64 {
                     eprintln!(
                         "Warning: Request took {:.2}ms which is longer than {}ms",
-                        colorize_elapsed_time(elapsed_ms),
+                        colorize_elapsed_time(elapsed_ms, config.colors_enabled),
                         threshold
                     );
                 }
             }
         }
         LogMode::Minimal => {
-            println!("{} [{}] {} {}", date, colorize_status(&status), method, uri);
+            println!(
+                "{} [{}] {} {}",
+                date,
+                colorize_status(&status, config.colors_enabled),
+                method,
+                uri
+            );
         }
     }
 
