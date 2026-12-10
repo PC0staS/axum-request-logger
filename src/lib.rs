@@ -1,3 +1,4 @@
+use std::ops::AsyncFn;
 use std::time::Instant;
 
 use axum::{extract::Request, middleware::Next, response::Response};
@@ -37,8 +38,13 @@ impl RequestLogger {
         RequestLogger { config }
     }
 
-    pub async fn log_requests(&self, req: Request, next: Next) -> Response {
-        log_requests_with_config(req, next, self.config.clone()).await
+    /// Middleware listo para `Router::layer`.
+    pub fn layer(&self) -> impl Clone + Send + 'static + AsyncFn(Request, Next) -> Response {
+        let config = self.config.clone();
+        move |req, next| {
+            let config = config.clone();
+            async move { log_requests_with_config(req, next, config).await }
+        }
     }
 }
 
