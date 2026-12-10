@@ -37,10 +37,10 @@ async fn main() {
         .route("/boom", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
         .layer(logger.layer());
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000")
         .await
         .unwrap();
-    println!("Escuchando en http://127.0.0.1:3000 — pruébalo con curl.");
+    println!("Escuchando en http://0.0.0.0:3000 — pruébalo con curl.");
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
