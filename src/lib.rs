@@ -1,3 +1,28 @@
+//! Request logging middleware for axum.
+//!
+//! Logs one line per request with date, status, method, response time,
+//! client IP and URI:
+//!
+//! ```text
+//! 10-12-2026 11:53:09 [200] GET 0.52ms 192.168.1.175 /incidencias/24h
+//! ```
+//!
+//! The IP is taken from the `x-forwarded-for` header when present, otherwise
+//! from the socket address, which requires serving with
+//! [`axum::extract::ConnectInfo`].
+//!
+//! ```
+//! use axum::{Router, routing::get};
+//! use axum_request_logger::{LogConfig, RequestLogger};
+//!
+//! let logger = RequestLogger::new(LogConfig::default());
+//! let app: Router = Router::new()
+//!     .route("/", get(|| async { "ok" }))
+//!     .layer(logger.layer());
+//! ```
+
+
+
 use colored::Colorize;
 use std::future::Future;
 use std::pin::Pin;
