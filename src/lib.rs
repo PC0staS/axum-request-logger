@@ -21,12 +21,15 @@ pub struct LogConfig {
 
 impl LogConfig {
     pub fn default() -> Self {
+        // Default configuration: Full logging
+        // date, status, method, uri, elapsed time, and IP address
         LogConfig {
             mode: LogMode::Full,
         }
     }
 
     pub fn minimal() -> Self {
+        // Minimal configuration: Only log date, method, uri, and status
         LogConfig {
             mode: LogMode::Minimal,
         }
@@ -42,7 +45,7 @@ impl RequestLogger {
         RequestLogger { config }
     }
 
-    /// Middleware listo para `Router::layer`.
+    /// Middleware listo para `Router::layer`. Devuelve el from_fn envuelto
     pub fn layer(
         &self,
     ) -> FromFnLayer<impl Clone + Send + 'static + FnMut(Request, Next) -> BoxFuture, (), (Request,)>
