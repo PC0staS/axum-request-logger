@@ -1,6 +1,46 @@
 use std::time::Instant;
 
 use axum::{extract::Request, middleware::Next, response::Response};
+use time::{OffsetDateTime, format_description};
+
+#[derive(Clone, Debug)]
+pub enum LogMode {
+    Full,
+    Minimal,
+}
+
+#[derive(Clone, Debug)]
+pub struct LogConfig {
+    pub mode: LogMode,
+}
+
+impl LogConfig {
+    pub fn default() -> Self {
+        LogConfig {
+            mode: LogMode::Full,
+        }
+    }
+
+    pub fn minimal() -> Self {
+        LogConfig {
+            mode: LogMode::Minimal,
+        }
+    }
+}
+
+pub struct RequestLogger {
+    config: LogConfig,
+}
+
+impl RequestLogger {
+    pub fn new(config: LogConfig) -> Self {
+        RequestLogger { config }
+    }
+
+    pub async fn log_requests(&self, req: Request, next: Next) -> Response {
+        log_requests_with_config(req, next, self.config.clone()).await
+    }
+}
 
 // Obtener las direcciones IP, probamos primero con la cabecera "x-forwarded-for" y si no está presente, usamos la dirección IP del socket
 fn extract_ip(req: &Request) -> String {
@@ -19,21 +59,34 @@ fn extract_ip(req: &Request) -> String {
         })
 }
 
-async fn log_requests(req: Request, next: Next) -> Response {
+async fn log_requests_with_config(req: Request, next: Next, config: LogConfig) -> Response {
     let start = Instant::now();
-    let date = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    let date_format =
+        format_description::parse_borrowed::<2>("[day]-[month]-[year] [hour]:[minute]:[second]")
+            .unwrap();
+    let date = OffsetDateTime::now_local()
+        .unwrap_or_else(|_| OffsetDateTime::now_utc())
+        .format(&date_format)
+        .unwrap_or_else(|_| "unknown".to_string());
     let method = req.method().clone();
     let uri = req.uri().clone();
     let ip = extract_ip(&req);
     let res = next.run(req).await;
-    println!(
-        "{} [{}] {} {} ({:.2}ms) from {}",
-        date,
-        res.status().as_u16(),
-        method,
-        uri,
-        start.elapsed().as_secs_f64() * 1000.0,
-        ip
-    );
+    let status = res.status().clone();
+    let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
+
+    match config.mode {
+        LogMode::Full => {
+            println!(
+                "{} [{}] {} {} ({:.2}ms) from {}",
+                date, status, method, uri, elapsed_ms, ip
+            );
+            println!("[{}] {} {} - {} - {}", date, method, uri, ip, res.status());
+        }
+        LogMode::Minimal => {
+            println!("[{}] {} {} - {}", date, method, uri, res.status());
+        }
+    }
+
     res
 }
