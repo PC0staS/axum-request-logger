@@ -28,6 +28,13 @@ impl LogConfig {
         }
     }
 
+    pub fn full() -> Self {
+        // Full configuration: Log date, status, method, uri, elapsed time, and IP address
+        LogConfig {
+            mode: LogMode::Full,
+        }
+    }
+
     pub fn minimal() -> Self {
         // Minimal configuration: Only log date, method, uri, and status
         LogConfig {
@@ -41,11 +48,14 @@ pub struct RequestLogger {
 }
 
 impl RequestLogger {
+    // Crea un nuevo RequestLogger con la  configuración proporcionada
+    // logger = RequestLogger::new(LogConfig::default());
     pub fn new(config: LogConfig) -> Self {
         RequestLogger { config }
     }
 
-    /// Middleware listo para `Router::layer`. Devuelve el from_fn envuelto
+    // Middleware listo para `Router::layer`. Devuelve el from_fn envuelto
+    // .layer(logger.layer())
     pub fn layer(
         &self,
     ) -> FromFnLayer<impl Clone + Send + 'static + FnMut(Request, Next) -> BoxFuture, (), (Request,)>
