@@ -1,9 +1,14 @@
 [package]
 name = "axum-request-logger"
-version = "1.0.6"
+version = "2.0.0"
 edition = "2024"
 
 [dependencies]
 axum = "0.8.9"
 colored = "3.1.1"
-time = { version = "0.3.55", features = ["local-offset", "formatting"] }
+time = { version = "0.3.55", features = ["local-offset", "macros"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "time", "env-filter"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros", "time"] }
